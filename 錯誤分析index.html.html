@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>學生錯誤偏誤分析器</title>
+<style>
+:root{--bg:#eef3f0;--card:#fff;--tx:#1d2b27;--mu:#6a7873;--ac:#1f7a66;--ac2:#34b39a;--bd:#e0e8e4;--soft:#f4f8f6;--sh:0 4px 18px rgba(31,122,102,.10)}
+@media(prefers-color-scheme:dark){:root{--bg:#141a18;--card:#1e2623;--tx:#e8f0ec;--mu:#9bada6;--ac:#4cc3a8;--ac2:#2a8f7b;--bd:#2f3b37;--soft:#252f2b;--sh:0 4px 18px rgba(0,0,0,.35)}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.65 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
+.hero{background:linear-gradient(135deg,#1b6b59,#2a9a86 60%,#4cc3a8);color:#fff;padding:34px 16px 64px;position:relative;overflow:hidden}
+.hero:after{content:"誤";position:absolute;right:-10px;top:-40px;font-size:200px;font-weight:800;opacity:.08;line-height:1}
+.hero .in{max-width:960px;margin:0 auto;position:relative}
+.hero h1{font-size:1.75rem;margin:0 0 6px;letter-spacing:.04em}
+.hero p{margin:0;opacity:.9}
+main{max-width:960px;margin:-40px auto 0;padding:0 14px 60px;position:relative}
+nav{display:flex;gap:6px;background:var(--card);padding:6px;border-radius:14px;box-shadow:var(--sh);margin-bottom:16px;overflow-x:auto}
+nav button{flex:1;white-space:nowrap;padding:10px 14px;border:0;background:transparent;color:var(--mu);border-radius:10px;cursor:pointer;font:inherit;font-weight:600;transition:.2s}
+nav button:hover{background:var(--soft)}
+nav button.on{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;box-shadow:0 3px 10px rgba(31,122,102,.3)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:18px;margin-bottom:14px;box-shadow:var(--sh)}
+h2{font-size:1.05rem;margin:0 0 10px}
+label{display:block;font-size:.85rem;color:var(--mu);font-weight:600;margin:0 0 3px}
+textarea,input,select{width:100%;padding:9px 12px;border:1.5px solid var(--bd);border-radius:10px;background:var(--soft);color:var(--tx);font:inherit}
+textarea:focus,input:focus,select:focus{outline:0;border-color:var(--ac);box-shadow:0 0 0 3px rgba(52,179,154,.2)}
+textarea{min-height:120px;resize:vertical}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.g .w2{grid-column:span 2}
+@media(max-width:480px){.g .w2{grid-column:auto}}
+.btn{padding:9px 20px;border:0;border-radius:999px;background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;cursor:pointer;font:inherit;font-weight:600;margin:12px 8px 0 0}
+.btn:hover{filter:brightness(1.06)}
+.btn.s{background:transparent;color:var(--ac);border:1.5px solid var(--ac)}
+.tbl{overflow-x:auto;margin-top:10px;border-radius:10px;border:1px solid var(--bd)}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th{background:var(--soft);color:var(--mu);font-size:.85rem;text-align:left;padding:9px 12px;white-space:nowrap}
+td{border-top:1px solid var(--bd);padding:9px 12px;vertical-align:top}
+tbody tr:hover{background:var(--soft)}
+.err{color:#d04545;text-decoration:line-through;text-decoration-thickness:1.5px}
+.ok{color:#2e9e6b;font-weight:600}
+.tag{display:inline-block;padding:1px 10px;border-radius:999px;font-size:.8rem;font-weight:600;background:color-mix(in srgb,var(--c) 16%,transparent);color:color-mix(in srgb,var(--c) 70%,var(--tx));border:1px solid color-mix(in srgb,var(--c) 40%,transparent);margin:1px 2px 1px 0}
+.bar{display:flex;align-items:center;gap:10px;margin:6px 0;font-size:.92rem}
+.bar .l{width:100px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar .t{flex:1;background:var(--soft);border-radius:999px;height:14px;overflow:hidden}
+.bar .t i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--ac),var(--ac2))}
+.bar b{width:28px;text-align:right}
+.mu{color:var(--mu);font-size:.9rem}
+.kpi{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.kpi div{flex:1;min-width:110px;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;text-align:center;box-shadow:var(--sh)}
+.kpi b{display:block;font-size:1.6rem;color:var(--ac)}
+.empty{text-align:center;color:var(--mu);padding:24px!important}
+.ex{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.ex div{background:var(--soft);border-radius:12px;padding:12px}
+.hide{display:none}
+</style>
+</head>
+<body>
+<header class="hero"><div class="in"><h1>🔬 學生錯誤偏誤分析器</h1><p>記錄學生的華語偏誤，分類、統計，並產生分析與矯正教學的提示詞</p></div></header>
+<main>
+<nav id="tabs">
+<button data-t="rec" class="on">✏️ 記錄偏誤</button>
+<button data-t="sta">📊 統計分析</button>
+<button data-t="pmt">🤖 分析提示詞</button>
+<button data-t="gd">📖 分類說明</button>
+</nav>
+
+<section id="rec">
+<div class="card">
+<h2>新增一筆偏誤</h2>
+<div class="g">
+<div><label>學生代號（請勿填真名）</label><input id="sid" placeholder="例：S01"></div>
+<div><label>母語背景</label><input id="l1" list="l1l" placeholder="例：英語"><datalist id="l1l"><option>英語<option>日語<option>韓語<option>越南語<option>印尼語<option>泰語<option>西班牙語<option>法語<option>德語<option>俄語</datalist></div>
+<div><label>學習者程度（TBCL）</label><select id="lv"><option>未知<option>1<option>2<option>3<option>4<option>5<option>6<option>7</select></div>
+<div class="w2"><label>學生的句子（含偏誤）</label><input id="wr" placeholder="例：我是很忙"></div>
+<div class="w2"><label>建議的正確句</label><input id="rt" placeholder="例：我很忙"></div>
+<div><label>語言層面</label><select id="dim"><option>語音<option>漢字<option>詞彙<option selected>語法<option>篇章語用</select></div>
+<div><label>表層類型</label><select id="typ"><option>遺漏<option>誤加<option>誤代<option>錯序</select></div>
+<div><label>可能來源</label><select id="src"><option>語際（母語干擾）<option>語內（過度類推）<option>學習策略<option>教學誘發<option selected>待判斷</select></div>
+<div><label>項目／語法點</label><input id="pt" placeholder="例：是字句、了、量詞"></div>
+<div class="w2"><label>備註（選填）</label><input id="nt" placeholder="例：口語課自發產出"></div>
+</div>
+<button class="btn" id="add">新增偏誤</button>
+<button class="btn s" id="csv">匯出 CSV</button>
+<button class="btn s" id="clr">清空全部</button>
+</div>
+<div class="card">
+<h2>偏誤清單 <span id="cnt" class="mu"></span></h2>
+<div class="tbl"><table><thead><tr><th>學生</th><th>句子</th><th>分類</th><th>項目</th><th></th></tr></thead><tbody id="body"></tbody></table></div>
+</div>
+</section>
+
+<section id="sta" class="hide">
+<div class="kpi" id="kpi"></div>
+<div class="card"><h2>語言層面</h2><div id="s1"></div></div>
+<div class="card"><h2>表層類型</h2><div id="s2"></div></div>
+<div class="card"><h2>可能來源</h2><div id="s3"></div></div>
+<div class="card"><h2>最常出錯的項目（前 8）</h2><div id="s4"></div></div>
+<div class="card"><h2>母語背景（前 8）</h2><div id="s5"></div></div>
+</section>
+
+<section id="pmt" class="hide">
+<div class="card">
+<h2>產生分析提示詞</h2>
+<p class="mu">選擇要分析的學生，複製後貼到 Claude、ChatGPT 等 AI 工具。</p>
+<label>學生代號</label><select id="who"></select>
+<button class="btn" id="gen">產生提示詞</button>
+<button class="btn s" id="cp">複製</button> <span id="cpm" class="mu"></span>
+<textarea id="out" style="margin-top:12px;min-height:300px" readonly placeholder="按「產生提示詞」後顯示在這裡"></textarea>
+</div>
+</section>
+
+<section id="gd" class="hide">
+<div class="card">
+<h2>表層類型（以正確句為基準）</h2>
+<div class="ex">
+<div><b>遺漏</b><br>少了必要成分<br><span class="err">我們公車去學校</span><br><span class="ok">我們坐公車去學校</span></div>
+<div><b>誤加</b><br>多了不該有的成分<br><span class="err">我是很忙</span><br><span class="ok">我很忙</span></div>
+<div><b>誤代</b><br>用錯了詞語或形式<br><span class="err">一個書</span><br><span class="ok">一本書</span></div>
+<div><b>錯序</b><br>詞語順序不對<br><span class="err">我去學校昨天</span><br><span class="ok">我昨天去學校</span></div>
+</div>
+</div>
+<div class="card">
+<h2>偏誤來源</h2>
+<p><b>語際偏誤（母語干擾）</b>：受學生母語的語法或習慣影響，例如把母語的詞序直接套到華語。</p>
+<p><b>語內偏誤（過度類推）</b>：對華語規則的過度推廣或掌握不完整，不同母語的學生都可能出現。</p>
+<p><b>學習策略</b>：迴避、簡化或套用固定句型等策略造成的偏誤。</p>
+<p><b>教學誘發</b>：由教材、講解或練習設計不當所引起的偏誤。</p>
+<p class="mu">「偏誤」與單純的「失誤」不同：偏誤是有系統、重複出現的錯誤，反映學習者的中介語規則；失誤則是一時疏忽，學生通常能自己改正。記錄時建議優先收錄重複出現的偏誤。</p>
+</div>
+</section>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let db=[];
+try{db=JSON.parse(localStorage.getItem('eadb')||'[]')}catch(e){db=[]}
+const save=()=>{try{localStorage.setItem('eadb',JSON.stringify(db))}catch(e){}};
+const COL={'語音':'#5b63d6','漢字':'#a355c9','詞彙':'#2a8fb5','語法':'#2e9e6b','篇章語用':'#d9692f','遺漏':'#d04545','誤加':'#c9951a','誤代':'#2a8fb5','錯序':'#a355c9'};
+const tag=t=>'<span class="tag" style="--c:'+(COL[t]||'#8a9490')+'">'+esc(t)+'</span>';
+
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));
+  ['rec','sta','pmt','gd'].forEach(id=>$(id).classList.toggle('hide',id!==b.dataset.t));
+  if(b.dataset.t==='sta')stats();
+  if(b.dataset.t==='pmt')fillWho();
+});
+
+function render(){
+  $('cnt').textContent='（'+db.length+' 筆）';
+  $('body').innerHTML=db.map((d,i)=>'<tr><td><b>'+esc(d.sid)+'</b><br><span class="mu">'+esc(d.l1)+(d.lv!=='未知'?' · L'+esc(d.lv):'')+'</span></td>'+
+   '<td><span class="err">'+esc(d.wr)+'</span>'+(d.rt?'<br><span class="ok">'+esc(d.rt)+'</span>':'')+(d.nt?'<br><span class="mu">'+esc(d.nt)+'</span>':'')+'</td>'+
+   '<td>'+tag(d.dim)+tag(d.typ)+'<br><span class="mu">'+esc(d.src)+'</span></td><td>'+esc(d.pt)+'</td>'+
+   '<td><button class="btn s" style="margin:0;padding:2px 10px" data-i="'+i+'">刪除</button></td></tr>').join('')||
+   '<tr><td colspan="5" class="empty">還沒有偏誤紀錄，從上方新增第一筆吧</td></tr>';
+}
+$('body').onclick=e=>{const i=e.target.dataset.i;if(i!==undefined){db.splice(+i,1);save();render()}};
+$('add').onclick=()=>{
+  const wr=$('wr').value.trim(),sid=$('sid').value.trim();
+  if(!wr||!sid){alert('學生代號與學生的句子為必填');return}
+  db.push({sid,l1:$('l1').value.trim()||'未填',lv:$('lv').value,wr,rt:$('rt').value.trim(),dim:$('dim').value,typ:$('typ').value,src:$('src').value,pt:$('pt').value.trim()||'未分類',nt:$('nt').value.trim()});
+  ['wr','rt','nt'].forEach(k=>$(k).value='');save();render();
+};
+$('clr').onclick=()=>{if(confirm('確定清空所有偏誤紀錄？')){db=[];save();render()}};
+$('csv').onclick=()=>{
+  if(!db.length){alert('目前沒有資料');return}
+  const h=['學生代號','母語','程度','學生句子','正確句','層面','類型','來源','項目','備註'];
+  const rows=db.map(d=>[d.sid,d.l1,d.lv,d.wr,d.rt,d.dim,d.typ,d.src,d.pt,d.nt]);
+  const csv=[h,...rows].map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));a.download='偏誤紀錄.csv';a.click();
+};
+
+function bars(id,key,top){
+  const c={};db.forEach(d=>c[d[key]]=(c[d[key]]||0)+1);
+  let e=Object.entries(c).sort((a,b)=>b[1]-a[1]);if(top)e=e.slice(0,top);
+  const m=e.length?e[0][1]:1;
+  $(id).innerHTML=e.map(([k,v])=>'<div class="bar"><span class="l" title="'+esc(k)+'">'+esc(k)+'</span><span class="t"><i style="width:'+(v/m*100)+'%"></i></span><b>'+v+'</b></div>').join('')||'<p class="mu">尚無資料</p>';
+}
+function stats(){
+  const top=(k)=>{const c={};db.forEach(d=>c[d[k]]=(c[d[k]]||0)+1);const e=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];return e?e[0]:'—'};
+  $('kpi').innerHTML='<div><b>'+db.length+'</b>偏誤總數</div><div><b>'+new Set(db.map(d=>d.sid)).size+'</b>學生人數</div><div><b style="font-size:1.1rem;padding:7px 0">'+esc(top('pt'))+'</b>最多項目</div>';
+  bars('s1','dim');bars('s2','typ');bars('s3','src');bars('s4','pt',8);bars('s5','l1',8);
+}
+
+function fillWho(){
+  const ids=[...new Set(db.map(d=>d.sid))];
+  $('who').innerHTML='<option value="*">全部學生</option>'+ids.map(i=>'<option>'+esc(i)+'</option>').join('');
+}
+$('gen').onclick=()=>{
+  const w=$('who').value;
+  const list=db.filter(d=>w==='*'||d.sid===w);
+  if(!list.length){alert('沒有可分析的紀錄，請先新增偏誤');return}
+  const body=list.map((d,i)=>(i+1)+'. 【'+d.sid+'｜母語：'+d.l1+'｜程度：'+(d.lv==='未知'?'未知':'TBCL '+d.lv+' 級')+'】\n   學生句：'+d.wr+'\n   正確句：'+(d.rt||'（未填）')+'\n   分類：'+d.dim+'／'+d.typ+'／來源：'+d.src+'／項目：'+d.pt+(d.nt?'\n   備註：'+d.nt:'')).join('\n');
+  $('out').value='你是一位熟悉第二語言習得與華語教學的專家。以下是華語學習者的偏誤紀錄（學生以代號表示），請用繁體中文回答：\n\n'+
+   '【偏誤紀錄】\n'+body+'\n\n【請依序完成】\n'+
+   '1. 偏誤歸納：找出重複出現的偏誤模式，指出哪些可能來自母語干擾（語際），哪些屬於過度類推（語內）。\n'+
+   '2. 成因分析：說明每個主要偏誤背後的中介語規則，以及學生可能是怎麼推理出這個錯誤的。\n'+
+   '3. 優先順序：挑出最值得優先矯正的 2～3 項，並說明理由（影響溝通程度、出現頻率、與學習程度的關係）。\n'+
+   '4. 矯正教學：每個優先項目請設計講解重點（含對比例句）、3 題課堂練習，以及 1 個能讓學生自然使用該結構的活動。\n'+
+   '5. 預防建議：說明教材與課堂提問可以如何調整，避免誘發同類偏誤。\n\n'+
+   '請依學生程度調整用語難度，並用表格或條列整理答案。';
+  $('cpm').textContent='';
+};
+$('cp').onclick=async()=>{
+  const t=$('out').value;if(!t){alert('請先產生提示詞');return}
+  try{await navigator.clipboard.writeText(t);$('cpm').textContent='✅ 已複製'}
+  catch(e){$('out').select();document.execCommand('copy');$('cpm').textContent='✅ 已複製'}
+};
+render();
+</script>
+</body>
+</html>
